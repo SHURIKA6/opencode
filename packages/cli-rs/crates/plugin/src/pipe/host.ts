@@ -796,10 +796,12 @@ function resolveEntry(dir: string): { entry: string } | { error: string } | { mi
       if (typeof json?.name === "string" && json.exports !== undefined) name = json.name
     } catch {}
   }
-  const specifier = name ? `${name}/tui` : path.resolve(dir, "tui")
+  // Resolve from the real directory: Bun caches a symlinked directory's resolution, so a retargeted link kept its old one.
+  const root = real(dir)
+  const specifier = name ? `${name}/tui` : path.resolve(root, "tui")
   const entry = (() => {
     try {
-      return Bun.resolveSync(specifier, dir)
+      return Bun.resolveSync(specifier, root)
     } catch (error) {
       // A confined plugin's resolution the hook refused is its failure; one that finds nothing has no TUI module.
       if (message(error).includes(OUTSIDE)) return { error: message(error) }
@@ -807,7 +809,7 @@ function resolveEntry(dir: string): { entry: string } | { error: string } | { mi
     }
   })()
   if (typeof entry !== "string") return entry
-  const own = existsSync(entry) && inside(real(dir), real(entry)) && path.relative(real(dir), real(entry)) !== ""
+  const own = existsSync(entry) && inside(root, real(entry)) && path.relative(root, real(entry)) !== ""
   return own ? { entry } : { error: `its TUI module ${entry} is outside the plugin's directory` }
 }
 

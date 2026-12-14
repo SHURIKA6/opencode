@@ -1448,6 +1448,43 @@ fn a_project_plugins_package_name_cannot_lead_out_of_its_approved_files() {
 
 #[cfg(unix)]
 #[test]
+fn a_symlinked_plugin_directory_loads_the_version_it_is_retargeted_to() {
+    let Some(config) = config() else { return };
+    let root = opencode_util::temp::tempdir().unwrap();
+    let marker = root.path().join("ran");
+    for version in ["v1", "v2"] {
+        let store = root.path().join("store").join(version);
+        std::fs::create_dir_all(store.join("src")).unwrap();
+        let package =
+            serde_json::json!({ "name": "linked-plugin", "type": "module", "exports": { "./tui": "./src/index.ts" } });
+        std::fs::write(store.join("package.json"), package.to_string()).unwrap();
+        let module = format!(
+            "require(\"node:fs\").appendFileSync({marker:?}, \"{version}\\n\")\nexport default {{ id: \"example.linked\", setup() {{}} }}\n"
+        );
+        std::fs::write(store.join("src/index.ts"), module).unwrap();
+    }
+    let dir = root.path().join("config").join("plugins").join("linked");
+    std::fs::create_dir_all(dir.parent().unwrap()).unwrap();
+    std::os::unix::fs::symlink(root.path().join("store/v1"), &dir).unwrap();
+    let harness = support::mount(80, 30, Deps { route: Route::Home, ..support::deps(Arc::new(support::empty())) });
+    let work = root.path().join("work");
+    std::fs::create_dir_all(&work).unwrap();
+    let external = External { config_dir: root.path().join("config"), cwd: work };
+    external_with(&harness.tui, external, Some(config));
+    let pipe = Pipe { harness, root };
+    pipe.active("example.linked");
+    std::fs::remove_file(&dir).unwrap();
+    std::os::unix::fs::symlink(pipe.root.path().join("store/v2"), &dir).unwrap();
+    opencode_tui::plugins::host::reconcile(&pipe.harness.tui);
+    pipe.until("the retargeted plugin ran", || {
+        pipe.settle();
+        std::fs::read_to_string(&marker).is_ok_and(|ran| ran.lines().eq(["v1", "v2"]))
+    });
+    assert_eq!(pipe.status("example.linked"), Some(Status::Active));
+}
+
+#[cfg(unix)]
+#[test]
 fn a_global_plugins_package_name_cannot_lead_out_of_its_directory() {
     let Some(config) = config() else { return };
     let root = opencode_util::temp::tempdir().unwrap();
