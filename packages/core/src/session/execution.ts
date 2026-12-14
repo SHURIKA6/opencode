@@ -32,6 +32,8 @@ export interface Interface {
   ) => Effect.Effect<void, SessionRunner.RunError>
   /** Registers newly recorded work. Repeated wakeups may coalesce. */
   readonly wake: (sessionID: SessionSchema.ID) => Effect.Effect<void>
+  /** Registers newly recorded steering work only if an execution is already running or settling; an idle session stays idle. */
+  readonly wakeSteerIfActive: (sessionID: SessionSchema.ID) => Effect.Effect<void>
   /**
    * Interrupt active work owned by this process. Idle interruption is a no-op. Resolves once
    * the interruption is accepted; cleanup settles asynchronously in the execution fiber.
@@ -217,6 +219,7 @@ export const layer = Layer.effect(
         }),
       resume: coordinator.run,
       wake: coordinator.wake,
+      wakeSteerIfActive: (sessionID) => coordinator.wakeIfActive(sessionID, "steer"),
       awaitIdle: coordinator.awaitIdle,
     })
   }),
@@ -250,6 +253,7 @@ export const noopLayer = Layer.succeed(
     isActive: () => Effect.succeed(false),
     resume: () => Effect.void,
     wake: () => Effect.void,
+    wakeSteerIfActive: () => Effect.void,
     interrupt: () => Effect.succeed(false),
     awaitIdle: () => Effect.void,
   }),

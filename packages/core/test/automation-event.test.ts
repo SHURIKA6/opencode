@@ -85,6 +85,7 @@ const it = testEffect(
       SessionExecution.node.replace(
         Layer.mock(SessionExecution.Service, {
           active: Effect.succeed(new Set<Session.ID>()),
+          wakeSteerIfActive: () => Effect.void,
           wake: (id) =>
             Effect.sync(() => {
               wakes.push(id)

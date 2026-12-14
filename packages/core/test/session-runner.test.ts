@@ -523,6 +523,7 @@ const layer = Layer.unwrap(
           isActive: coordinator.isActive,
           resume: coordinator.run,
           wake: coordinator.wake,
+          wakeSteerIfActive: (sessionID) => coordinator.wakeIfActive(sessionID, "steer"),
           interrupt: (sessionID) => coordinator.interrupt(sessionID),
           awaitIdle: coordinator.awaitIdle,
         })

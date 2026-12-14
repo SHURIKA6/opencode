@@ -69,6 +69,7 @@ const execution = Layer.succeed(
     isActive: () => Effect.succeed(false),
     resume: () => Effect.void,
     interrupt: () => Effect.succeed(false),
+    wakeSteerIfActive: () => Effect.void,
     wake: (sessionID) =>
       Effect.suspend(() => {
         wakes.push(sessionID)

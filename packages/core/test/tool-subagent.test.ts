@@ -109,6 +109,7 @@ const executionNode = makeGlobalNode({
         isActive: () => Effect.succeed(false),
         resume: complete,
         wake: () => Effect.void,
+        wakeSteerIfActive: () => Effect.void,
         interrupt: () => Effect.succeed(false),
         awaitIdle: (sessionID) => complete(sessionID).pipe(Effect.exit, Effect.asVoid),
       })
@@ -1063,6 +1064,7 @@ describe("SubagentJob cancellation", () => {
             Effect.onInterrupt(() => Effect.sync(() => interrupted.add(sessionID))),
           ),
         wake: () => Effect.void,
+        wakeSteerIfActive: () => Effect.void,
         interrupt: (sessionID) =>
           Effect.sync(() => {
             interrupts.push(sessionID)

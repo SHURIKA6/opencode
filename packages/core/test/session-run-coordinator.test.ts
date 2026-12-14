@@ -280,6 +280,51 @@ describe("SessionRunCoordinator", () => {
     }),
   )
 
+  it.effect("an if-active wake in the settlement window starts a successor for the parked work", () =>
+    Effect.gen(function* () {
+      const settling = yield* Deferred.make<void>()
+      const release = yield* Deferred.make<void>()
+      const scopes: SessionInbox.Promotable[] = []
+      const coordinator = yield* SessionRunCoordinator.make({
+        drain: (_key, _force, scope) => Effect.sync(() => scopes.push(scope)),
+        settled: () => Deferred.succeed(settling, undefined).pipe(Effect.andThen(Deferred.await(release))),
+      })
+
+      yield* coordinator.wake("session")
+      yield* Deferred.await(settling)
+      yield* coordinator.wakeIfActive("session", "steer")
+      yield* Deferred.succeed(release, undefined)
+      yield* coordinator.awaitIdle("session")
+
+      expect(scopes).toEqual(["input", "steer"])
+    }),
+  )
+
+  it.effect("an if-active wake leaves an idle or stopping key alone", () =>
+    Effect.gen(function* () {
+      const started = yield* Deferred.make<void>()
+      let drains = 0
+      const coordinator = yield* SessionRunCoordinator.make({
+        drain: () =>
+          Effect.sync(() => drains++).pipe(
+            Effect.andThen(Deferred.succeed(started, undefined)),
+            Effect.andThen(Effect.never),
+          ),
+      })
+
+      yield* coordinator.wakeIfActive("session", "steer")
+      yield* Effect.yieldNow
+      expect(drains).toBe(0)
+
+      yield* coordinator.wake("session")
+      yield* Deferred.await(started)
+      expect(yield* coordinator.interrupt("session")).toBe(true)
+      yield* coordinator.wakeIfActive("session", "steer")
+      yield* coordinator.awaitIdle("session")
+      expect(drains).toBe(1)
+    }),
+  )
+
   it.effect("a resume during terminal settlement runs fresh instead of joining the settled execution", () =>
     Effect.gen(function* () {
       const settling = yield* Deferred.make<void>()

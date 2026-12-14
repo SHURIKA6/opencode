@@ -51,6 +51,7 @@ const executionCalls: Session.ID[] = []
 const interruptCalls: Session.ID[] = []
 const interruptContinuations: Array<boolean | undefined> = []
 const wakeCalls: Session.ID[] = []
+const wakeIfActiveCalls: Session.ID[] = []
 const activeSessions = new Set<Session.ID>()
 const execution = Layer.succeed(
   SessionExecution.Service,
@@ -70,6 +71,10 @@ const execution = Layer.succeed(
     wake: (sessionID) =>
       Effect.sync(() => {
         wakeCalls.push(sessionID)
+      }),
+    wakeSteerIfActive: (sessionID) =>
+      Effect.sync(() => {
+        wakeIfActiveCalls.push(sessionID)
       }),
     awaitIdle: () => Effect.void,
   }),
@@ -352,6 +357,21 @@ describe("Session.prompt", () => {
         payload: { text: "Fix the failing tests" },
         delivery: "steer",
       })
+    }),
+  )
+
+  it.effect("rings an active execution for a parked steer without starting one", () =>
+    Effect.gen(function* () {
+      yield* setup
+      const session = yield* Session.Service
+      wakeCalls.length = 0
+      wakeIfActiveCalls.length = 0
+
+      yield* session.prompt({ sessionID, text: "steer", resume: false })
+      yield* session.prompt({ sessionID, text: "next turn", delivery: "queue", resume: false })
+
+      expect(wakeCalls).toEqual([])
+      expect(wakeIfActiveCalls).toEqual([sessionID])
     }),
   )
 

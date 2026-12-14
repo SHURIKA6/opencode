@@ -201,6 +201,8 @@ export const make = Effect.fn("Session.make")(function* () {
             Effect.catchTag("SessionInbox.LifecycleConflict", () => new PromptConflictError({ sessionID, messageID })),
           )
           if (input.resume !== false) yield* execution.wake(sessionID)
+          // Never starts a run, but a steer must not park behind an execution that already finished its last drain.
+          else if ((input.delivery ?? "steer") === "steer") yield* execution.wakeSteerIfActive(sessionID)
           // Checkpoint an accepted handoff before observing cancellation. Prompt preparation above stays interruptible.
           if (onAccepted) yield* onAccepted
           return admitted
