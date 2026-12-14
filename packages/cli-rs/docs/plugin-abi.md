@@ -577,6 +577,8 @@ The JS host loads a directory's TUI module as the TypeScript client does (`packa
 client's context. Imports of `@opencode/plugin/tui`, `solid-js`, `solid-js/store`, `@opentui/solid` (and its JSX
 runtimes) and `@opentui/core` get the layer's, also from a package's own `node_modules`.
 
+- A plugin's `.tsx` and `.jsx` modules are compiled by Solid's own transform (`transform.js`, from `@opentui/solid`), as in
+  the TypeScript TUI, so a component's props are getters and `<Show>` runs only the branch it picks.
 - A slot claim, a route and the session panel are surfaces. Each mount renders the JSX with Solid's universal
   renderer into plain nodes, which its view reads into a contract tree: boxes with borders, padding, margins, sizes
   and absolute positions, text with spans, scroll boxes, Markdown, code, fields. A click runs the node's pointer

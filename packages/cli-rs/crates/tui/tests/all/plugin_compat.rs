@@ -102,6 +102,17 @@ fn the_guides_typescript_hello_runs_on_the_js_host() {
 }
 
 #[test]
+fn a_show_runs_only_the_branch_it_picks() {
+    let Some(config) = config() else { return };
+    let pipe = open(&[("lazy", None)], config, (80, 30));
+    pipe.active("example.lazy");
+    pipe.settle();
+    pipe.harness.tui.keymap.dispatch("lazy.open", None);
+    pipe.until("the fallback shows", || pipe.harness.app.text().contains("lazy fallback"));
+    assert_eq!(toasts(&pipe), Vec::<String>::new());
+}
+
+#[test]
 fn a_v2_plugins_commands_arrive_once_each_in_order() {
     let Some(config) = config() else { return };
     let (pipe, log) = probe(config);

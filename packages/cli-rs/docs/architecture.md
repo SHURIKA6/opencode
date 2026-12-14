@@ -283,7 +283,7 @@ Generated files are committed. `bun run generate` runs every generator in `scrip
 | `themes.ts` | The built-in themes |
 | `grammars.ts` | The highlight queries (`assets/queries/`) |
 | `plugin-schema.ts`, `plugin-types-ts.ts` | The plugin contract's JSON Schema, and from it the type stubs of script plugins (`opencode-plugin.d.ts`, with psychoscript's `psychoscript.d.ts` copied beside it) |
-| `js-host.ts` | `compat.js`, the JS host's compatibility layer |
+| `js-host.ts` | `compat.js`, the JS host's compatibility layer, and `transform.js`, Solid's JSX compiler from `@opentui/solid` |
 | `accents.ts`, `entities.ts`, `mime.ts`, `structured-patch.ts`, `time.ts` | Tables and known-answer cases from the TypeScript client's libraries |
 
 [`bun run check:drift`](testing.md#generated-files-and-drift) fails when a committed file no longer matches.

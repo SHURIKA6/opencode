@@ -31,6 +31,8 @@ use proto::{Down, Up};
 const SOURCE: &str = include_str!("host.ts");
 /// The V2 compatibility layer the JS host imports, generated from `compat/` by `script/gen/js-host.ts`.
 const COMPAT: &str = include_str!("compat.js");
+/// Solid's JSX compiler, bundled from `@opentui/solid` by the same script. The JS host loads it for a plugin's JSX.
+const TRANSFORM: &str = include_str!("transform.js");
 
 /// The JS host's own `bunfig.toml`: Bun installs nothing a plugin imports (js-no-install).
 const BUNFIG: &str = "[install]\nauto = \"disable\"\n";
@@ -1735,6 +1737,7 @@ impl Scripts {
             let dir = opencode_util::temp::tempdir()?;
             std::fs::write(dir.path().join("host.ts"), SOURCE)?;
             std::fs::write(dir.path().join("compat.js"), COMPAT)?;
+            std::fs::write(dir.path().join("transform.js"), TRANSFORM)?;
             std::fs::write(dir.path().join("bunfig.toml"), BUNFIG)?;
             *self.script.borrow_mut() = Some(dir);
         }

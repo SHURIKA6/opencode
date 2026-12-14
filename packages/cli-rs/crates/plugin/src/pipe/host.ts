@@ -40,6 +40,16 @@ runtime({
       const ids = new Set([name, RUNTIME + encodeURIComponent(name), RUNTIME + name])
       for (const id of ids) build.module(id, () => ({ exports, loader: "object" }))
     }
+    // Compile JSX with Solid's own transform, as the TypeScript TUI does. Bun's calls `jsx` with each child already
+    // evaluated, so `<Show>` ran the branch it did not pick. The compiler loads when the first plugin has JSX.
+    build.onLoad({ filter: /\.[cm]?[jt]sx(?:[?#].*)?$/ }, async (args) => {
+      const { transformSolidSource } = await import("./transform.js")
+      const contents = await transformSolidSource(await Bun.file(args.path).text(), {
+        filename: args.path,
+        moduleName: "@opentui/solid",
+      })
+      return { contents, loader: "js" }
+    })
     build.onResolve({ filter: /.*/ }, (args) => {
       const importer = args.importer?.split("?")[0]
       const layer = args.path in modules || args.path.startsWith(RUNTIME)
