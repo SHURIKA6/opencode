@@ -1,0 +1,14 @@
+{
+  "active": "Seguindo o objetivo",
+  "clear": "Limpar",
+  "clearCommand": "Limpar objetivo",
+  "clearDescription": "Descartar ou limpar o objetivo da sessão atual",
+  "dismiss": "Descartar",
+  "pause": "Pausar",
+  "paused": "Objetivo pausado",
+  "reached": "Objetivo alcançado",
+  "resume": "Retomar",
+  "statusActive": "Ativo",
+  "statusFinished": "Concluído",
+  "statusPaused": "Pausado"
+}
